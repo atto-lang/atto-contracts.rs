@@ -25,3 +25,7 @@ Run the Rust tests with `cargo test --locked`.
 ## Future work
 
 The checker compares declarations in this interval model. Compiler-derived contracts, predicates spanning inputs and outputs, and behavioral regression testing are future work.
+
+## Input limits
+
+File inputs must be regular files and are limited to 1 MiB per file.
