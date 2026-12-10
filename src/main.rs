@@ -165,3 +165,39 @@ mod exhaustive_contract_tests {
         assert_eq!(incompatible(old, BTreeMap::new()), ["api: removed"]);
     }
 }
+
+#[cfg(test)]
+mod signed_boundary_tests {
+    use super::*;
+
+    #[test]
+    fn extreme_endpoints_use_signed_order_without_overflow() {
+        let full = Interval {
+            min: i64::MIN,
+            max: i64::MAX,
+        };
+        let low = Interval {
+            min: i64::MIN,
+            max: i64::MIN,
+        };
+        let high = Interval {
+            min: i64::MAX,
+            max: i64::MAX,
+        };
+        let negative = Interval { min: -1, max: -1 };
+        let zero = Interval { min: 0, max: 0 };
+        let intervals = [full, low, high, negative, zero];
+        for (i, &outer) in intervals.iter().enumerate() {
+            for (j, &inner) in intervals.iter().enumerate() {
+                assert_eq!(outer.contains(inner), i == 0 || i == j);
+            }
+        }
+        let old = BTreeMap::from([("api", (low, full))]);
+        let new = BTreeMap::from([("api", (full, high))]);
+        assert!(incompatible(old.clone(), new.clone()).is_empty());
+        assert_eq!(
+            incompatible(new, old),
+            ["api: input interval narrowed", "api: output interval widened"]
+        );
+    }
+}
