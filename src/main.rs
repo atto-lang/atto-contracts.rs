@@ -130,3 +130,74 @@ mod tests {
         assert!(parse("resize 5 2 0 10").is_err());
     }
 }
+
+#[cfg(test)]
+mod exhaustive_contract_tests {
+    use super::*;
+
+    #[test]
+    fn interval_substitutability_matches_set_inclusion() {
+        let intervals: Vec<_> = (-2_i64..=2)
+            .flat_map(|min| (min..=2).map(move |max| Interval { min, max }))
+            .collect();
+        let subset = |a: Interval, b: Interval| {
+            (a.min..=a.max).all(|x| (b.min..=b.max).contains(&x))
+        };
+        for &oi in &intervals {
+            for &ni in &intervals {
+                for &oo in &intervals {
+                    for &no in &intervals {
+                        let old = BTreeMap::from([("api", (oi, oo))]);
+                        let new = BTreeMap::from([("api", (ni, no))]);
+                        assert_eq!(
+                            incompatible(old, new).is_empty(),
+                            subset(oi, ni) && subset(no, oo)
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn removed_api_is_incompatible_at_signed_extrema() {
+        let old = parse("api -9223372036854775808 9223372036854775807 0 0").unwrap();
+        assert_eq!(incompatible(old, BTreeMap::new()), ["api: removed"]);
+    }
+}
+
+#[cfg(test)]
+mod signed_boundary_tests {
+    use super::*;
+
+    #[test]
+    fn extreme_endpoints_use_signed_order_without_overflow() {
+        let full = Interval {
+            min: i64::MIN,
+            max: i64::MAX,
+        };
+        let low = Interval {
+            min: i64::MIN,
+            max: i64::MIN,
+        };
+        let high = Interval {
+            min: i64::MAX,
+            max: i64::MAX,
+        };
+        let negative = Interval { min: -1, max: -1 };
+        let zero = Interval { min: 0, max: 0 };
+        let intervals = [full, low, high, negative, zero];
+        for (i, &outer) in intervals.iter().enumerate() {
+            for (j, &inner) in intervals.iter().enumerate() {
+                assert_eq!(outer.contains(inner), i == 0 || i == j);
+            }
+        }
+        let old = BTreeMap::from([("api", (low, full))]);
+        let new = BTreeMap::from([("api", (full, high))]);
+        assert!(incompatible(old.clone(), new.clone()).is_empty());
+        assert_eq!(
+            incompatible(new, old),
+            ["api: input interval narrowed", "api: output interval widened"]
+        );
+    }
+}
