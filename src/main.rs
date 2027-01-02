@@ -140,9 +140,8 @@ mod exhaustive_contract_tests {
         let intervals: Vec<_> = (-2_i64..=2)
             .flat_map(|min| (min..=2).map(move |max| Interval { min, max }))
             .collect();
-        let subset = |a: Interval, b: Interval| {
-            (a.min..=a.max).all(|x| (b.min..=b.max).contains(&x))
-        };
+        let subset =
+            |a: Interval, b: Interval| (a.min..=a.max).all(|x| (b.min..=b.max).contains(&x));
         for &oi in &intervals {
             for &ni in &intervals {
                 for &oo in &intervals {
@@ -197,7 +196,10 @@ mod signed_boundary_tests {
         assert!(incompatible(old.clone(), new.clone()).is_empty());
         assert_eq!(
             incompatible(new, old),
-            ["api: input interval narrowed", "api: output interval widened"]
+            [
+                "api: input interval narrowed",
+                "api: output interval widened"
+            ]
         );
     }
 }
